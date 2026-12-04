@@ -432,15 +432,7 @@
             currentPage++;
             renderWFODevicesGrouped(devicesData);
             document.querySelector('table').scrollIntoView({behavior: 'smooth'});
-            });
-        });
-        
-        document.getElementById('devicesTable').innerHTML = html;
-        
-        // Update day stats
-        if (document.getElementById('daySelector').value === '') {
-            updateDayStats(devices);
-        }
+            }
     }
     
     async function showDetail(filename) {
