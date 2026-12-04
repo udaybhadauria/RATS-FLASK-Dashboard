@@ -111,5 +111,24 @@ rats-dashboard-flask/
 
 Copy `.env.example` to `.env` and set `RATS_FLASK_ADMIN_USERNAME`,
 `RATS_FLASK_ADMIN_PASSWORD`, `RATS_FLASK_SECRET_KEY`, `WEBDAV_URL`,
-`WEBDAV_USERNAME`, and `WEBDAV_PASSWORD`.
+`WEBDAV_USERNAME`, and `WEBDAV_PASSWORD`. For VM redeployments, also set
+`RATS_FLASK_SSL_CERT_SOURCE` and `RATS_FLASK_SSL_KEY_SOURCE` to the absolute
+paths of the local TLS certificate and private key. The deployment script copies
+them into the fresh app directory and sets restrictive key permissions.
 Keep `.env` private; it is excluded from Git and Docker build contexts.
+
+## VM Redeployment
+
+On the VM, run the script as the dashboard account (not with `sudo`). It reads
+`/home/<user>/.env`, stages a fresh `main` checkout, checks TLS and WebDAV access,
+then replaces `~/rats-dashboard-flask` and restarts `rats-dashboard.service`.
+On success, the old project directory is removed. If validation or startup fails,
+the previous project and service are restored. WebDAV is only listed/read; it is
+never modified.
+
+```bash
+cd ~
+curl -fsSLo deploy_rats_dashboard.sh https://raw.githubusercontent.com/udaybhadauria/RATS-FLASK-Dashboard/main/deploy_rats_dashboard.sh
+chmod 700 deploy_rats_dashboard.sh
+./deploy_rats_dashboard.sh
+```

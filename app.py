@@ -43,6 +43,14 @@ missing_config = [
 if missing_config:
     raise RuntimeError(f"Missing required environment settings: {', '.join(missing_config)}")
 
+ssl_cert_file = os.getenv('RATS_FLASK_SSL_CERT_FILE')
+ssl_key_file = os.getenv('RATS_FLASK_SSL_KEY_FILE')
+if bool(ssl_cert_file) != bool(ssl_key_file):
+    raise RuntimeError('RATS_FLASK_SSL_CERT_FILE and RATS_FLASK_SSL_KEY_FILE must both be set')
+if ssl_cert_file and (not Path(ssl_cert_file).is_file() or not Path(ssl_key_file).is_file()):
+    raise RuntimeError('Configured HTTPS certificate or private key file does not exist')
+ssl_context = (ssl_cert_file, ssl_key_file) if ssl_cert_file else None
+
 # Configure session to work with curl and browsers
 app.config['SESSION_COOKIE_SECURE'] = False  # Allow HTTP (not just HTTPS)
 app.config['SESSION_COOKIE_HTTPONLY'] = False  # Allow JavaScript access
@@ -413,8 +421,9 @@ if __name__ == '__main__':
     port = int(os.getenv('PORT', 43201))
     debug = os.getenv('DEBUG', 'False').lower() == 'true'
     
-    print(f'\n✅ Starting on http://0.0.0.0:{port}')
-    print(f'📊 Dashboard: http://localhost:{port}')
+    scheme = 'https' if ssl_context else 'http'
+    print(f'\n✅ Starting on {scheme}://0.0.0.0:{port}')
+    print(f'📊 Dashboard: {scheme}://localhost:{port}')
     print(f'🔗 Login username: {RATS_FLASK_ADMIN_USERNAME} (password loaded from environment)\n')
     
-    app.run(host='0.0.0.0', port=port, debug=debug)
+    app.run(host='0.0.0.0', port=port, debug=debug, ssl_context=ssl_context)
