@@ -8,3 +8,4 @@ __pycache__/
 cache/
 logs/
 health_check_summary.json
+deploy_rats_dashboard.sh

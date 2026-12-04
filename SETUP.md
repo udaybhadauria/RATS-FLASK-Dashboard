@@ -44,14 +44,13 @@ That's it! The script will:
 
 Set `RATS_FLASK_SSL_CERT_SOURCE` and `RATS_FLASK_SSL_KEY_SOURCE` in the private
 `/home/<user>/.env` file to absolute paths outside the project directory. Run the
-redeploy script as the dashboard user, without `sudo`; it uses `sudo` for
-systemd and secure certificate installation:
+local-only redeploy script as the dashboard user, without `sudo`; copy it to the
+VM home directory first. It uses `sudo` for systemd and secure certificate
+installation:
 
 ```bash
-cd ~
-curl -fsSLo deploy_rats_dashboard.sh https://raw.githubusercontent.com/udaybhadauria/RATS-FLASK-Dashboard/main/deploy_rats_dashboard.sh
-chmod 700 deploy_rats_dashboard.sh
-./deploy_rats_dashboard.sh
+chmod 700 ~/deploy_rats_dashboard.sh
+~/deploy_rats_dashboard.sh
 ```
 
 The script deploys HTTPS on port `43201`, validates the certificate/key pair,

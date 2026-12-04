@@ -119,7 +119,8 @@ Keep `.env` private; it is excluded from Git and Docker build contexts.
 
 ## VM Redeployment
 
-On the VM, run the script as the dashboard account (not with `sudo`). It reads
+The redeploy helper is kept locally and is not included in this repository.
+Copy your private copy to the VM and run it as the dashboard account (not with `sudo`). It reads
 `/home/<user>/.env`, stages a fresh `main` checkout, checks TLS and WebDAV access,
 then replaces `~/rats-dashboard-flask` and restarts `rats-dashboard.service`.
 On success, the old project directory is removed. If validation or startup fails,
@@ -127,8 +128,6 @@ the previous project and service are restored. WebDAV is only listed/read; it is
 never modified.
 
 ```bash
-cd ~
-curl -fsSLo deploy_rats_dashboard.sh https://raw.githubusercontent.com/udaybhadauria/RATS-FLASK-Dashboard/main/deploy_rats_dashboard.sh
-chmod 700 deploy_rats_dashboard.sh
-./deploy_rats_dashboard.sh
+chmod 700 ~/deploy_rats_dashboard.sh
+~/deploy_rats_dashboard.sh
 ```
