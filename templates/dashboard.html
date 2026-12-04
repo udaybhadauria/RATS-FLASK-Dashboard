@@ -432,22 +432,6 @@
             currentPage++;
             renderWFODevicesGrouped(devicesData);
             document.querySelector('table').scrollIntoView({behavior: 'smooth'});
-        }
-    }
-    
-    function previousPage(total) {
-        if (currentPage > 1) {
-            currentPage--;
-            renderWFODevicesGrouped(devicesData);
-            document.querySelector('table').scrollIntoView({behavior: 'smooth'});
-        }
-                        <td class="px-6 py-4 text-center">
-                            <button onclick='showDetail("${d.filename}")' class="text-blue-400 hover:text-blue-300 transition">
-                                <i class="fas fa-eye mr-1"></i>View
-                            </button>
-                        </td>
-                    </tr>
-                `;
             });
         });
         
