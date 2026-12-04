@@ -111,11 +111,10 @@ rats-dashboard-flask/
 
 Copy `.env.example` to `.env` and set `RATS_FLASK_ADMIN_USERNAME`,
 `RATS_FLASK_ADMIN_PASSWORD`, `RATS_FLASK_SECRET_KEY`, `WEBDAV_URL`,
-`WEBDAV_USERNAME`, and `WEBDAV_PASSWORD`. For VM redeployments, also set
-`RATS_FLASK_SSL_CERT_SOURCE` and `RATS_FLASK_SSL_KEY_SOURCE` to the absolute
-paths of the local TLS certificate and private key. The deployment script copies
-them into the fresh app directory and sets restrictive key permissions.
-Keep `.env` private; it is excluded from Git and Docker build contexts.
+`WEBDAV_USERNAME`, and `WEBDAV_PASSWORD`. `RATS_FLASK_TLS_HOST` optionally sets
+the DNS name or IP address for the generated server certificate; it defaults to
+`10.172.54.147`. Keep `.env` private; it is excluded from Git and Docker build
+contexts.
 
 ## VM Redeployment
 
@@ -131,3 +130,8 @@ never modified.
 chmod 700 ~/deploy_rats_dashboard.sh
 ~/deploy_rats_dashboard.sh
 ```
+
+The helper creates a persistent local CA under `/home/<user>/.rats-dashboard-tls`
+and generates a new server certificate for each deployment. Import `ca.crt` into
+client trust stores to avoid browser certificate warnings; do not distribute
+`ca.key`.

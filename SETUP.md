@@ -42,21 +42,22 @@ That's it! The script will:
 
 ### Redeploy on the VM
 
-Set `RATS_FLASK_SSL_CERT_SOURCE` and `RATS_FLASK_SSL_KEY_SOURCE` in the private
-`/home/<user>/.env` file to absolute paths outside the project directory. Run the
-local-only redeploy script as the dashboard user, without `sudo`; copy it to the
-VM home directory first. It uses `sudo` for systemd and secure certificate
-installation:
+Optionally set `RATS_FLASK_TLS_HOST` in `/home/<user>/.env` to the dashboard's
+DNS name or IP; it defaults to `10.172.54.147`. Run the local-only redeploy
+script as the dashboard user, without `sudo`; copy it to the VM home directory
+first. It requires passwordless or already-cached sudo and creates its own local
+CA and server certificate:
 
 ```bash
 chmod 700 ~/deploy_rats_dashboard.sh
 ~/deploy_rats_dashboard.sh
 ```
 
-The script deploys HTTPS on port `43201`, validates the certificate/key pair,
-lists WebDAV files using read-only requests, and rolls back the local app and
-service if deployment checks fail. It does not write to or delete anything on
-WebDAV.
+The script deploys HTTPS on port `43201`, lists WebDAV files using read-only
+requests, and rolls back the local app and service if deployment checks fail. It
+does not write to or delete anything on WebDAV. It keeps a persistent CA at
+`/home/<user>/.rats-dashboard-tls/ca.crt`; trust that certificate on client
+devices to avoid browser warnings. Never distribute the CA private key.
 
 ### Method 2: Manual Setup
 
