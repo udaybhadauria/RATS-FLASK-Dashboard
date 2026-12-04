@@ -3,6 +3,7 @@ RATS Dashboard - Flask Edition
 Simple, lightweight, no build steps
 """
 import os
+import re
 import sys
 import io
 
@@ -182,6 +183,14 @@ def refresh_cache_for_type(file_type):
                 
                 if parsed:
                     metadata = parser.extract_metadata_from_filename(filename)
+                    header_mac = parsed.get('header', {}).get('mac', '')
+                    if metadata and metadata.get('mac') == 'UNKNOWN' and header_mac:
+                        mac = re.sub(r'[^A-F0-9]', '', header_mac, flags=re.IGNORECASE).upper()
+                        if len(mac) == 12:
+                            metadata['mac'] = mac
+                            metadata['macFormatted'] = ':'.join(
+                                mac[index:index + 2] for index in range(0, 12, 2)
+                            )
                     results.append({
                         'filename': filename,
                         'metadata': metadata,

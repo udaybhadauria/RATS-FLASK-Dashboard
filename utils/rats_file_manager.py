@@ -39,7 +39,7 @@ class RatsFileManager:
         self.file_configs = {
             'RATS_RESULTS': {
                 'path': '/',
-                'pattern': r'RATS_RESULTS_',
+                'pattern': r'(?:RATS_RESULTS_|_RATS_RESULTS\.log$)',
                 'description': 'RATS Results'
             },
             'Automatics': {

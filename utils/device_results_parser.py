@@ -104,6 +104,22 @@ class DeviceResultsParser:
                     'model': model,
                     'date': date_formatted
                 }
+
+            # Try model/date format: <MODEL>_<DATE>_rats_results.log
+            pattern = r'([A-Z0-9]+)_(\d{8})_rats_results\.log'
+            match = re.fullmatch(pattern, filename, re.IGNORECASE)
+
+            if match:
+                model = match.group(1).upper()
+                date_str = match.group(2)
+                date_formatted = f'{date_str[0:4]}-{date_str[4:6]}-{date_str[6:8]}'
+                return {
+                    'mac': 'UNKNOWN',
+                    'macFormatted': 'UNKNOWN',
+                    'model': model,
+                    'date': date_formatted,
+                    'fileType': 'RATS_RESULTS'
+                }
             
             # Try WFO format: WFO_Sprint_<MAC>_<DATE>_<TIME>.log
             pattern = r'WFO_Sprint_([A-F0-9]+)_(\d{8})_(\d{6})\.log'
