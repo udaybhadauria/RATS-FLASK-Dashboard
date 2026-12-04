@@ -1,0 +1,19 @@
+[Unit]
+Description=RATS Dashboard Flask Application
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/rats-dashboard-flask
+ExecStart=/usr/bin/python3 /home/pi/rats-dashboard-flask/app.py
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=rats-dashboard
+
+Environment="FLASK_ENV=production"
+
+[Install]
+WantedBy=multi-user.target

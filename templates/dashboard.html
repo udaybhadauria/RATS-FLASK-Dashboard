@@ -1,0 +1,854 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-6 shadow-lg">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-chart-line text-2xl"></i>
+                <h1 class="text-3xl font-bold">RATS Dashboard</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-sm">Welcome, <strong>{{ user }}</strong></span>
+                <button onclick="logout()" class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto p-6">
+        <!-- Refresh Button -->
+        <div class="mb-6">
+            <button onclick="refreshData()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex items-center gap-2 transition">
+                <i class="fas fa-sync-alt" id="refreshIcon"></i>
+                <span>Refresh Data</span>
+            </button>
+            <p class="text-gray-400 text-sm mt-2" id="lastUpdated">Loading...</p>
+        </div>
+        
+        <!-- Tabs Navigation -->
+        <div class="mb-6 flex gap-2 border-b border-white/20">
+            <button onclick="switchTab('RATS_RESULTS')" class="tabButton px-6 py-3 text-white font-bold border-b-2 border-transparent hover:border-blue-400 transition" data-tab="RATS_RESULTS">
+                <i class="fas fa-chart-bar mr-2"></i>RATS
+            </button>
+            <button onclick="switchTab('Automatics')" class="tabButton px-6 py-3 text-white font-bold border-b-2 border-transparent hover:border-blue-400 transition" data-tab="Automatics">
+                <i class="fas fa-cogs mr-2"></i>Automatics
+            </button>
+            <button onclick="switchTab('WFO')" class="tabButton px-6 py-3 text-white font-bold border-b-2 border-transparent hover:border-blue-400 transition" data-tab="WFO">
+                <i class="fas fa-wifi mr-2"></i>WFO
+            </button>
+        </div>
+        
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6" id="statsCards">
+            <div class="bg-white/10 border border-white/20 rounded-lg p-4">
+                <p class="text-gray-300 text-sm">Total Devices</p>
+                <p class="text-3xl font-bold text-white mt-2">
+                    <i class="fas fa-spinner fa-spin text-blue-400"></i>
+                </p>
+            </div>
+        </div>
+        
+        <!-- Day Selector -->
+        <div class="mb-6 bg-white/10 border border-white/20 rounded-lg p-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                <div>
+                    <label class="text-white font-bold text-sm block mb-2">📅 Date</label>
+                    <select id="daySelector" onchange="applyFilters()" class="bg-white/10 border border-white/20 text-white px-4 py-2 rounded-lg w-full">
+                        <option value="">All Dates</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-white font-bold text-sm block mb-2">🔧 Model</label>
+                    <select id="modelFilter" onchange="applyFilters()" class="bg-white/10 border border-white/20 text-white px-4 py-2 rounded-lg w-full">
+                        <option value="">All Models</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-white font-bold text-sm block mb-2">🌿 Branch</label>
+                    <select id="branchFilter" onchange="applyFilters()" class="bg-white/10 border border-white/20 text-white px-4 py-2 rounded-lg w-full">
+                        <option value="">All Branches</option>
+                        <option value="sprint">Sprint</option>
+                        <option value="stable">Stable</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-white font-bold text-sm block mb-2">📱 MAC Address</label>
+                    <select id="macFilter" onchange="applyFilters()" class="bg-white/10 border border-white/20 text-white px-4 py-2 rounded-lg w-full">
+                        <option value="">All MAC Addresses</option>
+                    </select>
+                </div>
+            </div>
+            <div id="dayStats" class="grid grid-cols-1 md:grid-cols-5 gap-4 text-sm">
+                <div class="text-gray-400">Select filters for detailed stats</div>
+            </div>
+        </div>
+        
+        <!-- Device List -->
+        <div class="bg-white/10 border border-white/20 rounded-lg overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-600/20 to-cyan-600/20 p-4 border-b border-white/20">
+                <h2 class="text-xl font-bold text-white" id="tabTitle">📊 RATS Results</h2>
+            </div>
+            
+            <div id="devicesList" class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-white/20 bg-white/5">
+                            <th class="px-6 py-3 text-left text-white font-bold">Device (MAC)</th>
+                            <th class="px-6 py-3 text-left text-white font-bold">Model</th>
+                            <th class="px-6 py-3 text-left text-white font-bold">Branch</th>
+                            <th class="px-6 py-3 text-left text-white font-bold">Date</th>
+                            <th class="px-6 py-3 text-center text-white font-bold">Total</th>
+                            <th class="px-6 py-3 text-center text-white font-bold">Passed</th>
+                            <th class="px-6 py-3 text-center text-white font-bold">Failed</th>
+                            <th class="px-6 py-3 text-center text-white font-bold">Pass Rate</th>
+                            <th class="px-6 py-3 text-center text-white font-bold">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="devicesTable">
+                        <tr>
+                            <td colspan="8" class="px-6 py-8 text-center text-gray-400">
+                                <i class="fas fa-spinner fa-spin mr-2"></i>Loading devices...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Device Detail Modal -->
+        <div id="detailModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div class="bg-slate-900 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="sticky top-0 bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-4 flex justify-between items-center">
+                    <h2 class="text-xl font-bold" id="detailTitle">Device Details</h2>
+                    <button onclick="closeDetail()" class="text-2xl hover:text-gray-200">&times;</button>
+                </div>
+                
+                <div class="p-6" id="detailContent">
+                    <i class="fas fa-spinner fa-spin mr-2"></i>Loading...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(59, 130, 246, 0.5) transparent;
+    }
+    
+    *::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    
+    *::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    
+    *::-webkit-scrollbar-thumb {
+        background: rgba(59, 130, 246, 0.5);
+        border-radius: 3px;
+    }
+    
+    .tabButton.active {
+        @apply border-b-2 border-blue-400;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let devicesData = [];
+    let currentTab = 'RATS_RESULTS';
+    let currentPage = 1;
+    const itemsPerPage = 10;
+    
+    const tabTitles = {
+        'RATS_RESULTS': '📊 RATS Results',
+        'Automatics': '⚙️ Automatics Results',
+        'WFO': '📡 WFO Results'
+    };
+    
+    function switchTab(tab) {
+        currentTab = tab;
+        currentPage = 1;
+        document.querySelectorAll('.tabButton').forEach(btn => {
+            if (btn.dataset.tab === tab) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        document.getElementById('tabTitle').textContent = tabTitles[tab];
+        document.getElementById('daySelector').value = '';  // Reset day selector
+        loadData();
+    }
+    
+    async function loadData() {
+        try {
+            const startTime = performance.now();
+            console.log(`📥 Fetching ${currentTab} data...`);
+            
+            const response = await apiCall(`/logs/device-results?type=${currentTab}`);
+            
+            const fetchTime = performance.now() - startTime;
+            console.log(`✅ Fetched in ${fetchTime.toFixed(1)}ms`);
+            
+            devicesData = response.devices || [];
+            
+            // Update UI
+            updateStats(response);
+            updateDaySelector(devicesData);
+            
+            const renderStart = performance.now();
+            renderDevices(devicesData);
+            const renderTime = performance.now() - renderStart;
+            
+            console.log(`✅ Rendered in ${renderTime.toFixed(1)}ms (${devicesData.length} items)`);
+            
+            // Update last checked
+            if (response.lastChecked) {
+                const date = new Date(response.lastChecked);
+                document.getElementById('lastUpdated').textContent = `Last updated: ${date.toLocaleString()}`;
+            }
+        } catch (error) {
+            console.error('Error loading data:', error);
+            document.getElementById('devicesTable').innerHTML = `
+                <tr>
+                    <td colspan="9" class="px-6 py-8 text-center text-red-400">
+                        <i class="fas fa-exclamation-circle mr-2"></i>Error loading data
+                    </td>
+                </tr>
+            `;
+        }
+    }
+    
+    function updateStats(response) {
+        const totalDevices = response.count || 0;
+        let totalTests = 0, totalPassed = 0, totalFailed = 0;
+        
+        (response.devices || []).forEach(d => {
+            const summary = d.summary || {};
+            totalTests += summary.totalCases || 0;
+            totalPassed += summary.passed || 0;
+            totalFailed += summary.failedError || 0;
+        });
+        
+        const passRate = totalTests > 0 ? ((totalPassed / totalTests) * 100).toFixed(1) : 0;
+        
+        document.getElementById('statsCards').innerHTML = `
+            <div class="bg-white/10 border border-white/20 rounded-lg p-4">
+                <p class="text-gray-300 text-sm">📱 Total Devices</p>
+                <p class="text-3xl font-bold text-blue-400 mt-2">${totalDevices}</p>
+            </div>
+            <div class="bg-white/10 border border-white/20 rounded-lg p-4">
+                <p class="text-gray-300 text-sm">📊 Total Tests</p>
+                <p class="text-3xl font-bold text-cyan-400 mt-2">${totalTests}</p>
+            </div>
+            <div class="bg-white/10 border border-white/20 rounded-lg p-4">
+                <p class="text-gray-300 text-sm">✅ Passed</p>
+                <p class="text-3xl font-bold text-green-400 mt-2">${totalPassed}</p>
+            </div>
+            <div class="bg-white/10 border border-white/20 rounded-lg p-4">
+                <p class="text-gray-300 text-sm">❌ Failed</p>
+                <p class="text-3xl font-bold text-red-400 mt-2">${totalFailed}</p>
+            </div>
+            <div class="bg-white/10 border border-white/20 rounded-lg p-4">
+                <p class="text-gray-300 text-sm">📈 Pass Rate</p>
+                <p class="text-3xl font-bold text-yellow-400 mt-2">${passRate}%</p>
+            </div>
+        `;
+    }
+    
+    function renderDevices(devices) {
+        if (devices.length === 0) {
+            document.getElementById('devicesTable').innerHTML = `
+                <tr>
+                    <td colspan="9" class="px-6 py-8 text-center text-gray-400">
+                        No ${currentTab.replace('_', ' ')} results found
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        // For WFO tab, group by model
+        if (currentTab === 'WFO') {
+            renderWFODevicesGrouped(devices);
+            return;
+        }
+        
+        // For other tabs, use standard rendering
+        document.getElementById('devicesTable').innerHTML = devices.map(d => {
+            const summary = d.summary || {};
+            const passRate = d.passRate || 0;
+            const meta = d.metadata || {};
+            
+            return `
+                <tr class="border-b border-white/10 hover:bg-white/5 transition">
+                    <td class="px-6 py-4 text-white">${meta.macFormatted || 'N/A'}</td>
+                    <td class="px-6 py-4 text-gray-300">${meta.model || 'N/A'}</td>
+                    <td class="px-6 py-4 text-gray-300">${d.branch || 'N/A'}</td>
+                    <td class="px-6 py-4 text-gray-300">${meta.date || 'N/A'}</td>
+                    <td class="px-6 py-4 text-center text-white">${summary.totalCases || 0}</td>
+                    <td class="px-6 py-4 text-center text-green-400">${summary.passed || 0}</td>
+                    <td class="px-6 py-4 text-center text-red-400">${summary.failedError || 0}</td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="px-3 py-1 rounded-full ${passRate >= 80 ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}">
+                            ${passRate}%
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <button onclick='showDetail("${d.filename}")' class="text-blue-400 hover:text-blue-300 transition">
+                            <i class="fas fa-eye mr-1"></i>View
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+        
+        // Update day stats if no day filter is selected
+        if (document.getElementById('daySelector').value === '') {
+            updateDayStats(devices);
+        }
+    }
+    
+    function renderWFODevicesGrouped(allDevices) {
+        if (!allDevices || allDevices.length === 0) {
+            document.getElementById('devicesTable').innerHTML = `
+                <tr>
+                    <td colspan="9" class="px-6 py-8 text-center text-gray-400">
+                        No WFO results found
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        // Paginate: only render itemsPerPage rows
+        const startIdx = (currentPage - 1) * itemsPerPage;
+        const endIdx = startIdx + itemsPerPage;
+        const devices = allDevices.slice(startIdx, endIdx);
+        
+        const renderStart = performance.now();
+        
+        // Group devices by model
+        const groupedByModel = {};
+        
+        devices.forEach(d => {
+            const model = d.device_model || 'Unknown';
+            if (!groupedByModel[model]) {
+                groupedByModel[model] = [];
+            }
+            groupedByModel[model].push(d);
+        });
+        
+        // Build HTML
+        const htmlChunks = [];
+        const models = Object.keys(groupedByModel).sort();
+        
+        models.forEach(model => {
+            const modelDevices = groupedByModel[model];
+            
+            htmlChunks.push(`
+                <tr class="bg-blue-900/30 border-b-2 border-blue-500">
+                    <td colspan="9" class="px-6 py-3">
+                        <span class="text-lg font-bold text-blue-300">🔧 Model: ${model}</span>
+                        <span class="text-gray-400 ml-4">(${modelDevices.length} device${modelDevices.length > 1 ? 's' : ''})</span>
+                    </td>
+                </tr>
+            `);
+            
+            modelDevices.forEach(d => {
+                const passRate = d.passRate || 0;
+                const meta = d.metadata || {};
+                const branch = d.branch || 'Unknown';
+                
+                htmlChunks.push(`
+                    <tr class="border-b border-white/10 hover:bg-white/5 transition">
+                        <td class="px-6 py-4 text-white font-mono">${meta.macFormatted || 'N/A'}</td>
+                        <td class="px-6 py-4 text-gray-300">${model}</td>
+                        <td class="px-6 py-4 text-gray-300">
+                            <span class="px-2 py-1 rounded text-xs ${branch === 'sprint' ? 'bg-blue-500/20 text-blue-300' : 'bg-green-500/20 text-green-300'}">
+                                ${branch}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-300">${meta.date || 'N/A'}</td>
+                        <td class="px-6 py-4 text-center text-white">${d.totalStages || 0}</td>
+                        <td class="px-6 py-4 text-center text-green-400">${d.passedStages || 0}</td>
+                        <td class="px-6 py-4 text-center text-red-400">${d.failedStages || 0}</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-3 py-1 rounded-full ${passRate >= 80 ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}">
+                                ${passRate}%
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <button onclick='showDetail("${d.filename}")' class="text-blue-400 hover:text-blue-300 transition">
+                                <i class="fas fa-eye mr-1"></i>View
+                            </button>
+                        </td>
+                    </tr>
+                `);
+            });
+        });
+        
+        const insertStart = performance.now();
+        document.getElementById('devicesTable').innerHTML = htmlChunks.join('');
+        const insertTime = performance.now() - insertStart;
+        
+        // Add pagination controls
+        const totalPages = Math.ceil(allDevices.length / itemsPerPage);
+        let paginationHTML = `
+            <tr class="bg-slate-700/50">
+                <td colspan="9" class="px-6 py-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-300">Page ${currentPage} of ${totalPages} | Showing ${startIdx + 1}-${Math.min(endIdx, allDevices.length)} of ${allDevices.length}</span>
+                        <div class="flex gap-2">
+                            <button onclick="previousPage(${allDevices.length})" ${currentPage === 1 ? 'disabled' : ''} class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded transition">
+                                ← Previous
+                            </button>
+                            <button onclick="nextPage(${allDevices.length})" ${currentPage >= totalPages ? 'disabled' : ''} class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded transition">
+                                Next →
+                            </button>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `;
+        
+        document.getElementById('devicesTable').innerHTML += paginationHTML;
+        
+        console.log(`📊 Render: insert=${insertTime.toFixed(1)}ms | Page ${currentPage}/${totalPages}`);
+    }
+    
+    function nextPage(total) {
+        const totalPages = Math.ceil(total / itemsPerPage);
+        if (currentPage < totalPages) {
+            currentPage++;
+            renderWFODevicesGrouped(devicesData);
+            document.querySelector('table').scrollIntoView({behavior: 'smooth'});
+        }
+    }
+    
+    function previousPage(total) {
+        if (currentPage > 1) {
+            currentPage--;
+            renderWFODevicesGrouped(devicesData);
+            document.querySelector('table').scrollIntoView({behavior: 'smooth'});
+        }
+                        <td class="px-6 py-4 text-center">
+                            <button onclick='showDetail("${d.filename}")' class="text-blue-400 hover:text-blue-300 transition">
+                                <i class="fas fa-eye mr-1"></i>View
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        });
+        
+        document.getElementById('devicesTable').innerHTML = html;
+        
+        // Update day stats
+        if (document.getElementById('daySelector').value === '') {
+            updateDayStats(devices);
+        }
+    }
+    
+    async function showDetail(filename) {
+        try {
+            const response = await apiCall(`/logs/device-results/${filename}?type=${currentTab}`);
+            const meta = response.metadata || {};
+            
+            // Special handling for WFO files
+            if (currentTab === 'WFO') {
+                showWFODetail(response, filename, meta);
+                return;
+            }
+            
+            // Standard detail view for RATS_RESULTS and Automatics
+            let resultsHTML = '';
+            if (response.results && response.results.length > 0) {
+                resultsHTML = `
+                    <h3 class="text-lg font-bold text-white mb-4 mt-6">Test Results</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-white/20 bg-white/5">
+                                    <th class="px-4 py-2 text-left">Test ID</th>
+                                    <th class="px-4 py-2 text-left">Name</th>
+                                    <th class="px-4 py-2 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${response.results.slice(0, 20).map(r => `
+                                    <tr class="border-b border-white/10 hover:bg-white/5">
+                                        <td class="px-4 py-2 text-gray-300">${r.testId || 'N/A'}</td>
+                                        <td class="px-4 py-2 text-gray-300">${r.testName || 'N/A'}</td>
+                                        <td class="px-4 py-2 text-center">
+                                            <span class="px-2 py-1 rounded text-xs ${(r.status || '').toLowerCase().startsWith('pass') ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}">
+                                                ${r.status || 'N/A'}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('detailTitle').textContent = `${meta.macFormatted || 'Device'} - ${meta.model || ''}`;
+            document.getElementById('detailContent').innerHTML = `
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-gray-400 text-sm">MAC Address</p>
+                            <p class="text-white font-mono">${meta.macFormatted || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400 text-sm">Model</p>
+                            <p class="text-white">${meta.model || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400 text-sm">Date</p>
+                            <p class="text-white">${meta.date || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400 text-sm">Pass Rate</p>
+                            <p class="text-white text-lg font-bold">${response.passRate || 0}%</p>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t border-white/20 pt-4">
+                        <h3 class="text-lg font-bold text-white mb-3">Summary</h3>
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="bg-white/5 rounded p-3">
+                                <p class="text-gray-400 text-sm">Total Tests</p>
+                                <p class="text-2xl font-bold text-white">${response.summary?.totalCases || 0}</p>
+                            </div>
+                            <div class="bg-green-500/10 rounded p-3">
+                                <p class="text-gray-400 text-sm">Passed</p>
+                                <p class="text-2xl font-bold text-green-400">${response.summary?.passed || 0}</p>
+                            </div>
+                            <div class="bg-red-500/10 rounded p-3">
+                                <p class="text-gray-400 text-sm">Failed/Error</p>
+                                <p class="text-2xl font-bold text-red-400">${response.summary?.failedError || 0}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    ${resultsHTML}
+                </div>
+            `;
+            
+            document.getElementById('detailModal').classList.remove('hidden');
+        } catch (error) {
+            console.error('Error loading detail:', error);
+            document.getElementById('detailContent').innerHTML = '<p class="text-red-400">Error loading details</p>';
+        }
+    }
+    
+    function showWFODetail(response, filename, meta) {
+        // Display WFO-specific detail view with summary table and phases
+        const summary = response.summary || [];
+        const stages = response.stages || {};
+        const lan_validations = response.lan_validations || {};
+        const passRate = response.passRate || 0;
+        
+        // Build summary table
+        let summaryHTML = `
+            <h3 class="text-lg font-bold text-white mb-4">📊 WFO Summary</h3>
+            <div class="overflow-x-auto mb-6">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-white/20 bg-white/5">
+                            <th class="px-4 py-2 text-left">Stage</th>
+                            <th class="px-4 py-2 text-center">Status</th>
+                            <th class="px-4 py-2 text-center">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${summary.map(s => `
+                            <tr class="border-b border-white/10 hover:bg-white/5">
+                                <td class="px-4 py-2 text-gray-300">${s.stage || 'N/A'}</td>
+                                <td class="px-4 py-2 text-center">
+                                    <span class="px-2 py-1 rounded text-xs ${s.status === 'PASS' ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}">
+                                        ${s.status || 'UNKNOWN'}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2 text-center">
+                                    <span class="px-2 py-1 rounded text-xs ${s.result === 'PASS' ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}">
+                                        ${s.result || 'UNKNOWN'}
+                                    </span>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        
+        // Build LAN validation details for failed stages
+        let lanValidationHTML = '';
+        if (Object.keys(lan_validations).length > 0) {
+            lanValidationHTML = `
+                <h3 class="text-lg font-bold text-white mb-4 mt-6">🔍 LAN Client Validation Details</h3>
+                <div class="space-y-4">
+                    ${Object.entries(lan_validations).map(([phase, checks]) => `
+                        <details class="border border-white/20 rounded p-4 group">
+                            <summary class="cursor-pointer font-bold text-white flex justify-between items-center">
+                                <span>${phase}</span>
+                                <i class="fas fa-chevron-down group-open:rotate-180 transition"></i>
+                            </summary>
+                            <div class="mt-4 overflow-x-auto">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="border-b border-white/20 bg-white/5">
+                                            <th class="px-3 py-2 text-left">Check</th>
+                                            <th class="px-3 py-2 text-left">Value</th>
+                                            <th class="px-3 py-2 text-center">Result</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${checks.map(c => `
+                                            <tr class="border-b border-white/10">
+                                                <td class="px-3 py-2 text-gray-300 text-xs">${c.check || 'N/A'}</td>
+                                                <td class="px-3 py-2 text-gray-400 text-xs font-mono">${c.value || 'N/A'}</td>
+                                                <td class="px-3 py-2 text-center">
+                                                    <span class="px-2 py-1 rounded text-xs ${c.result === 'PASS' ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}">
+                                                        ${c.result || 'UNKNOWN'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    `).join('')}
+                </div>
+            `;
+        }
+        
+        // Build download button
+        const downloadHTML = `
+            <div class="mt-6 border-t border-white/20 pt-6">
+                <button onclick="downloadLogFile('${filename}')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded flex items-center gap-2">
+                    <i class="fas fa-download"></i>
+                    Download Full Log File
+                </button>
+            </div>
+        `;
+        
+        document.getElementById('detailTitle').textContent = `WFO Result - ${meta.macFormatted || 'Device'} - ${meta.date || ''}`;
+        document.getElementById('detailContent').innerHTML = `
+            <div class="space-y-4">
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="bg-white/10 rounded p-3">
+                        <p class="text-gray-400 text-sm">MAC Address</p>
+                        <p class="text-white font-mono text-sm">${meta.macFormatted || 'N/A'}</p>
+                    </div>
+                    <div class="bg-white/10 rounded p-3">
+                        <p class="text-gray-400 text-sm">Date</p>
+                        <p class="text-white text-sm">${meta.date || 'N/A'}</p>
+                    </div>
+                    <div class="bg-white/10 rounded p-3">
+                        <p class="text-gray-400 text-sm">Pass Rate</p>
+                        <p class="text-3xl font-bold ${passRate === 100 ? 'text-green-400' : passRate >= 80 ? 'text-yellow-400' : 'text-red-400'}">${passRate}%</p>
+                    </div>
+                </div>
+                
+                ${summaryHTML}
+                ${lanValidationHTML}
+                ${downloadHTML}
+            </div>
+        `;
+        
+        document.getElementById('detailModal').classList.remove('hidden');
+    }
+    
+    function downloadLogFile(filename) {
+        // Trigger download by opening in new tab or creating download link
+        const link = document.createElement('a');
+        link.href = `/api/download/${filename}?type=${currentTab}`;
+        link.download = filename;
+        link.click();
+    }
+    
+    function closeDetail() {
+        document.getElementById('detailModal').classList.add('hidden');
+    }
+    
+    async function refreshData() {
+        const icon = document.getElementById('refreshIcon');
+        icon.classList.add('fa-spin');
+        
+        try {
+            await apiCall('/refresh', 'POST');
+            await loadData();
+        } catch (error) {
+            console.error('Refresh error:', error);
+        }
+        
+        icon.classList.remove('fa-spin');
+    }
+    
+    async function logout() {
+        await apiCall('/auth/logout', 'POST');
+        window.location.href = '/logout';
+    }
+    
+    // Populate day/model/branch/MAC selectors
+    function updateDaySelector(devices) {
+        // Get unique values
+        const days = new Set();
+        const models = new Set();
+        const branches = new Set();
+        const macs = new Set();
+        
+        devices.forEach(d => {
+            const date = d.metadata?.date || 'Unknown';
+            const model = d.device_model || 'Unknown';
+            const branch = d.branch || 'Unknown';
+            const mac = d.metadata?.macFormatted || 'Unknown';
+            
+            days.add(date);
+            models.add(model);
+            branches.add(branch);
+            macs.add(mac);
+        });
+        
+        // Update day selector
+        const daySelector = document.getElementById('daySelector');
+        const sortedDays = Array.from(days).sort().reverse();
+        daySelector.innerHTML = '<option value="">All Dates</option>' + 
+            sortedDays.map(day => `<option value="${day}">${day}</option>`).join('');
+        
+        // Update model selector
+        const modelFilter = document.getElementById('modelFilter');
+        const sortedModels = Array.from(models).sort();
+        modelFilter.innerHTML = '<option value="">All Models</option>' + 
+            sortedModels.map(model => `<option value="${model}">${model}</option>`).join('');
+        
+        // Update branch selector (keep fixed options, just enable if needed)
+        const branchFilter = document.getElementById('branchFilter');
+        const hasSprint = Array.from(branches).some(b => b === 'sprint');
+        const hasStable = Array.from(branches).some(b => b === 'stable');
+        
+        // Branch filter already has all options, just check visibility
+        
+        // Update MAC selector
+        const macFilter = document.getElementById('macFilter');
+        const sortedMacs = Array.from(macs).sort();
+        macFilter.innerHTML = '<option value="">All MAC Addresses</option>' + 
+            sortedMacs.map(mac => `<option value="${mac}">${mac}</option>`).join('');
+        
+        // Reset filters
+        daySelector.value = '';
+        modelFilter.value = '';
+        branchFilter.value = '';
+        macFilter.value = '';
+    }
+    
+    // Apply all active filters
+    function applyFilters() {
+        const daySelector = document.getElementById('daySelector').value;
+        const modelFilter = document.getElementById('modelFilter').value;
+        const branchFilter = document.getElementById('branchFilter').value;
+        const macFilter = document.getElementById('macFilter').value;
+        
+        let filtered = devicesData;
+        
+        // Apply date filter
+        if (daySelector) {
+            filtered = filtered.filter(d => (d.metadata?.date || 'Unknown') === daySelector);
+        }
+        
+        // Apply model filter
+        if (modelFilter) {
+            filtered = filtered.filter(d => (d.device_model || 'Unknown') === modelFilter);
+        }
+        
+        // Apply branch filter
+        if (branchFilter) {
+            filtered = filtered.filter(d => (d.branch || 'Unknown') === branchFilter);
+        }
+        
+        // Apply MAC filter
+        if (macFilter) {
+            filtered = filtered.filter(d => (d.metadata?.macFormatted || 'Unknown') === macFilter);
+        }
+        
+        // Render and update stats
+        renderDevices(filtered);
+        updateDayStats(filtered);
+    }
+    
+    // Update stats for selected filters
+    function updateDayStats(devices) {
+        let totalTests = 0, totalPassed = 0, totalFailed = 0;
+        const uniqueMacs = new Set();
+        const uniqueModels = new Set();
+        
+        devices.forEach(d => {
+            if (currentTab === 'WFO') {
+                // WFO uses totalStages and passedStages
+                totalTests += d.totalStages || 0;
+                totalPassed += d.passedStages || 0;
+                totalFailed += d.failedStages || 0;
+                uniqueModels.add(d.device_model || 'Unknown');
+            } else {
+                // Standard tabs use summary
+                const summary = d.summary || {};
+                totalTests += summary.totalCases || 0;
+                totalPassed += summary.passed || 0;
+                totalFailed += summary.failedError || 0;
+            }
+            uniqueMacs.add(d.metadata?.macFormatted);
+        });
+        
+        const passRate = totalTests > 0 ? ((totalPassed / totalTests) * 100).toFixed(1) : 0;
+        const modelCount = currentTab === 'WFO' ? uniqueModels.size : 0;
+        
+        document.getElementById('dayStats').innerHTML = `
+            ${currentTab === 'WFO' ? `
+                <div class="bg-white/5 rounded p-3">
+                    <p class="text-gray-400 text-xs">🔧 Models</p>
+                    <p class="text-2xl font-bold text-purple-300">${modelCount}</p>
+                </div>
+            ` : ''}
+            <div class="bg-white/5 rounded p-3">
+                <p class="text-gray-400 text-xs">Devices</p>
+                <p class="text-2xl font-bold text-blue-300">${uniqueMacs.size}</p>
+            </div>
+            <div class="bg-white/5 rounded p-3">
+                <p class="text-gray-400 text-xs">Total ${currentTab === 'WFO' ? 'Stages' : 'Tests'}</p>
+                <p class="text-2xl font-bold text-cyan-300">${totalTests}</p>
+            </div>
+            <div class="bg-white/5 rounded p-3">
+                <p class="text-gray-400 text-xs">Passed</p>
+                <p class="text-2xl font-bold text-green-300">${totalPassed}</p>
+            </div>
+            <div class="bg-white/5 rounded p-3">
+                <p class="text-gray-400 text-xs">Pass Rate</p>
+                <p class="text-2xl font-bold ${passRate >= 80 ? 'text-green-300' : passRate >= 50 ? 'text-yellow-300' : 'text-red-300'}">${passRate}%</p>
+            </div>
+        `;
+    }
+    
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        // Mark first tab as active
+        document.querySelector('[data-tab="RATS_RESULTS"]').classList.add('active');
+        loadData();
+    });
+    
+    // Auto-refresh every 5 minutes
+    setInterval(loadData, 5 * 60 * 1000);
+</script>
+{% endblock %}

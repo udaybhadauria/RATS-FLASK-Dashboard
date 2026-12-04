@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  rats-dashboard:
+    build: .
+    container_name: rats-dashboard
+    env_file:
+      - .env
+    ports:
+      - "43201:43201"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PORT=43201
+    volumes:
+      - ./cache:/app/cache
+      - ./logs:/app/logs
+    restart: always
+    networks:
+      - rats-network
+
+networks:
+  rats-network:
+    driver: bridge
