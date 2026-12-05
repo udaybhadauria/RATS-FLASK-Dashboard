@@ -183,6 +183,16 @@ def refresh_cache_for_type(file_type):
                 
                 if parsed:
                     metadata = parser.extract_metadata_from_filename(filename)
+                    branch = parsed.get('branch')
+                    build_name = parsed.get('header', {}).get('buildName', '')
+                    if not branch:
+                        build_name_lower = build_name.lower()
+                        if 'sprint' in build_name_lower:
+                            branch = 'sprint'
+                        elif 'stable' in build_name_lower:
+                            branch = 'stable'
+                        else:
+                            branch = 'N/A'
                     header_mac = parsed.get('header', {}).get('mac', '')
                     if metadata and metadata.get('mac') == 'UNKNOWN' and header_mac:
                         mac = re.sub(r'[^A-F0-9]', '', header_mac, flags=re.IGNORECASE).upper()
@@ -195,6 +205,7 @@ def refresh_cache_for_type(file_type):
                         'filename': filename,
                         'metadata': metadata,
                         'type': file_type,
+                        'branch': branch,
                         **parsed
                     })
                     print(f'✅ {filename} | read:{read_time*1000:.1f}ms parse:{parse_time*1000:.1f}ms')
